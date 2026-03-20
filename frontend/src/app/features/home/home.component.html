@@ -1,0 +1,43 @@
+<div class="home-wrapper">
+  <mat-card class="search-card">
+    <mat-card-header>
+      <mat-card-title>Intrinsic Value Calculator</mat-card-title>
+      <mat-card-subtitle>Enter a US stock ticker to run a multi-method valuation</mat-card-subtitle>
+    </mat-card-header>
+
+    <mat-card-content>
+      <form (ngSubmit)="evaluate()" class="search-form">
+        <mat-form-field appearance="outline" class="ticker-field">
+          <mat-label>Ticker symbol</mat-label>
+          <input matInput [formControl]="tickerControl"
+                 placeholder="e.g. AAPL"
+                 autocomplete="off"
+                 (keyup.enter)="evaluate()">
+          <mat-icon matSuffix>search</mat-icon>
+          <mat-error *ngIf="tickerControl.invalid">Enter a valid ticker (1–10 letters)</mat-error>
+        </mat-form-field>
+
+        <button mat-raised-button color="primary" type="submit"
+                [disabled]="tickerControl.invalid || loading">
+          <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
+          <span *ngIf="!loading">Evaluate</span>
+        </button>
+      </form>
+
+      <div *ngIf="error" class="error-msg">
+        <mat-icon>error_outline</mat-icon> {{ error }}
+      </div>
+    </mat-card-content>
+  </mat-card>
+
+  <div class="popular-section">
+    <p class="popular-label">Popular tickers</p>
+    <mat-chip-set>
+      <mat-chip *ngFor="let t of popular"
+                (click)="selectPopular(t)"
+                [disabled]="loading">
+        {{ t }}
+      </mat-chip>
+    </mat-chip-set>
+  </div>
+</div>

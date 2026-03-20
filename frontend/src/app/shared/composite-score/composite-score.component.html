@@ -1,0 +1,40 @@
+<div class="composite-wrapper">
+  <h2 class="section-title">Composite Valuation</h2>
+
+  <div class="composite-grid">
+    <!-- Low -->
+    <div class="composite-cell">
+      <span class="cell-label">Low</span>
+      <span class="cell-value low-color">{{ composite.low | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <!-- Base -->
+    <div class="composite-cell base-cell">
+      <span class="cell-label">Base (Median)</span>
+      <span class="cell-value base-color">{{ composite.base | currency:'USD':'symbol':'1.2-2' }}</span>
+      <span class="upside-label" [ngClass]="upsideClass">{{ upsideToBase }} vs price</span>
+    </div>
+    <!-- High -->
+    <div class="composite-cell">
+      <span class="cell-label">High</span>
+      <span class="cell-value high-color">{{ composite.high | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+    <!-- Margin of Safety -->
+    <div class="composite-cell">
+      <span class="cell-label">Margin of Safety (−25%)</span>
+      <span class="cell-value mos-color">{{ composite.margin_of_safety_price | currency:'USD':'symbol':'1.2-2' }}</span>
+    </div>
+  </div>
+
+  <!-- Range bar -->
+  <div class="range-bar-wrapper">
+    <span class="range-end-label">{{ composite.low | currency:'USD':'symbol':'1.0-0' }}</span>
+    <div class="range-bar">
+      <div class="range-fill"></div>
+      <div class="price-marker" [style.left.%]="pricePosition" matTooltip="Current price">
+        <div class="marker-line"></div>
+        <div class="marker-label">Now</div>
+      </div>
+    </div>
+    <span class="range-end-label">{{ composite.high | currency:'USD':'symbol':'1.0-0' }}</span>
+  </div>
+</div>

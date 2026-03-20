@@ -1,0 +1,6 @@
+<table class="metric-table" *ngIf="entries.length > 0">
+  <tr *ngFor="let e of entries">
+    <td class="metric-key">{{ e.key }}</td>
+    <td class="metric-val">{{ e.value }}</td>
+  </tr>
+</table>

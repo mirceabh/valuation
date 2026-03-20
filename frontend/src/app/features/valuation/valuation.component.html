@@ -1,0 +1,72 @@
+<div class="valuation-wrapper">
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="loading-center">
+    <mat-spinner diameter="48"></mat-spinner>
+    <p>Fetching data for <strong>{{ ticker }}</strong>…</p>
+  </div>
+
+  <!-- Error -->
+  <div *ngIf="error && !loading" class="error-block">
+    <mat-icon>error_outline</mat-icon>
+    <p>{{ error }}</p>
+    <button mat-raised-button (click)="back()">← Back</button>
+  </div>
+
+  <!-- Results -->
+  <ng-container *ngIf="result && !loading">
+
+    <!-- Header -->
+    <div class="result-header">
+      <div class="title-row">
+        <button mat-icon-button (click)="back()" matTooltip="Back to search">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+        <div>
+          <h1 class="company-name">{{ result.company_name }}</h1>
+          <span class="ticker-badge">{{ result.ticker }}</span>
+          <span class="sector-label" *ngIf="result.sector">{{ result.sector }}</span>
+        </div>
+        <span class="spacer"></span>
+        <button mat-stroked-button (click)="refresh()">
+          <mat-icon>refresh</mat-icon> Recalculate
+        </button>
+      </div>
+
+      <div class="price-verdict-row">
+        <div class="current-price">
+          <span class="price-label">Current Price</span>
+          <span class="price-value">{{ result.current_price | currency:'USD':'symbol':'1.2-2' }}</span>
+        </div>
+        <div class="verdict-badge" [ngClass]="verdictClass()">
+          <mat-icon>{{ result.verdict === 'UNDERVALUED' ? 'trending_up' : result.verdict === 'OVERVALUED' ? 'trending_down' : 'trending_flat' }}</mat-icon>
+          {{ result.verdict }}
+        </div>
+      </div>
+    </div>
+
+    <mat-divider></mat-divider>
+
+    <!-- Composite Score -->
+    <app-composite-score [composite]="result.composite" [currentPrice]="result.current_price"></app-composite-score>
+
+    <mat-divider></mat-divider>
+
+    <!-- Method Cards -->
+    <h2 class="section-title">Valuation by Method</h2>
+    <div class="methods-grid">
+      <app-method-card
+        *ngFor="let m of methodEntries"
+        [label]="m.label"
+        [result]="m.result"
+        [currentPrice]="result.current_price">
+      </app-method-card>
+    </div>
+
+    <p class="disclaimer">
+      All values are estimates for research purposes only — not financial advice.
+      Calculated: {{ result.calculated_at | date:'medium' }}
+    </p>
+  </ng-container>
+
+</div>

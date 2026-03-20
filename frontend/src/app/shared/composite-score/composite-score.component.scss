@@ -1,0 +1,95 @@
+.composite-wrapper {
+  padding: 8px 0;
+}
+
+.section-title {
+  margin: 0 0 16px;
+  font-weight: 400;
+  color: #9e9e9e;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.composite-grid {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.composite-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cell-label {
+  font-size: 0.72rem;
+  color: #9e9e9e;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cell-value {
+  font-size: 1.5rem;
+  font-weight: 300;
+}
+
+.upside-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.low-color  { color: #ef9a9a; }
+.base-color { color: #ffffff; font-weight: 400; }
+.high-color { color: #a5d6a7; }
+.mos-color  { color: #ffcc80; }
+
+// ── Range bar ───────────────────────────────────────────────────────────────
+.range-bar-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.range-end-label {
+  font-size: 0.75rem;
+  color: #9e9e9e;
+  white-space: nowrap;
+}
+
+.range-bar {
+  flex: 1;
+  height: 8px;
+  background: linear-gradient(to right, #ef9a9a, #a5d6a7);
+  border-radius: 4px;
+  position: relative;
+}
+
+.range-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.price-marker {
+  position: absolute;
+  top: -14px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.marker-line {
+  width: 2px;
+  height: 36px;
+  background: #fff;
+  border-radius: 1px;
+}
+
+.marker-label {
+  font-size: 0.65rem;
+  color: #fff;
+  margin-top: 2px;
+}

@@ -1,0 +1,19 @@
+<mat-card class="method-card">
+  <mat-card-header>
+    <mat-card-title>{{ label }}</mat-card-title>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="fair-value-row">
+      <span class="fair-value-label">Fair Value</span>
+      <span class="fair-value-amount">
+        {{ result.fair_value | currency:'USD':'symbol':'1.2-2' }}
+      </span>
+    </div>
+    <div class="upside-row" [ngClass]="upsideClass">
+      <mat-icon>{{ (result.upside ?? 0) >= 0 ? 'arrow_upward' : 'arrow_downward' }}</mat-icon>
+      {{ upsideSign }}{{ result.upside | number:'1.1-1' }}% vs current price
+    </div>
+    <mat-divider></mat-divider>
+    <app-metric-table [data]="result.details"></app-metric-table>
+  </mat-card-content>
+</mat-card>

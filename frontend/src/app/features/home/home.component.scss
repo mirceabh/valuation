@@ -1,0 +1,46 @@
+.home-wrapper {
+  max-width: 600px;
+  margin: 60px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.search-card {
+  padding: 8px;
+}
+
+.search-form {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding-top: 16px;
+}
+
+.ticker-field {
+  flex: 1;
+}
+
+.error-msg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #f44336;
+  margin-top: 12px;
+}
+
+.popular-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popular-label {
+  margin: 0;
+  color: #9e9e9e;
+  font-size: 0.85rem;
+}
+
+mat-chip {
+  cursor: pointer;
+}

@@ -1,0 +1,17 @@
+<mat-toolbar color="primary">
+  <a routerLink="/" class="logo">
+    <mat-icon>show_chart</mat-icon>
+    <span>Stock Valuation</span>
+  </a>
+  <span class="spacer"></span>
+  <a mat-button routerLink="/" routerLinkActive="active-link" [routerLinkActiveOptions]="{ exact: true }">
+    <mat-icon>search</mat-icon> Evaluate
+  </a>
+  <a mat-button routerLink="/history" routerLinkActive="active-link">
+    <mat-icon>history</mat-icon> History
+  </a>
+</mat-toolbar>
+
+<main class="app-content">
+  <router-outlet></router-outlet>
+</main>

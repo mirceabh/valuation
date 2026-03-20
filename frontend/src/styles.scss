@@ -1,0 +1,45 @@
+@use '@angular/material' as mat;
+
+@include mat.core();
+
+// ── Dark financial theme ────────────────────────────────────────────────────
+$primary: mat.define-palette(mat.$blue-palette, 400);
+$accent:  mat.define-palette(mat.$amber-palette, A200);
+$warn:    mat.define-palette(mat.$red-palette);
+
+$dark-theme: mat.define-dark-theme((
+  color: (
+    primary: $primary,
+    accent:  $accent,
+    warn:    $warn,
+  ),
+  typography: mat.define-typography-config(
+    $font-family: 'Roboto, sans-serif',
+  ),
+  density: 0,
+));
+
+@include mat.all-component-themes($dark-theme);
+
+// ── Global resets ───────────────────────────────────────────────────────────
+html, body {
+  height: 100%;
+  margin: 0;
+  background-color: #121212;
+  color: #e0e0e0;
+  font-family: Roboto, sans-serif;
+}
+
+// ── Verdict colors ──────────────────────────────────────────────────────────
+.verdict-undervalued  { color: #4caf50; font-weight: 500; }
+.verdict-fairly       { color: #ff9800; font-weight: 500; }
+.verdict-overvalued   { color: #f44336; font-weight: 500; }
+
+// ── Upside / downside ───────────────────────────────────────────────────────
+.upside-positive { color: #4caf50; }
+.upside-negative { color: #f44336; }
+
+// ── Cards ───────────────────────────────────────────────────────────────────
+.mat-mdc-card {
+  background-color: #1e1e1e !important;
+}

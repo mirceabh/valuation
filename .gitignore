@@ -1,0 +1,40 @@
+# ── Node ──────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-error.log*
+*.log
+
+# ── Angular ───────────────────────────────────────────
+frontend/dist/
+frontend/.angular/
+
+# ── Python ────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Environment ───────────────────────────────────────
+.env
+
+# ── Docker volumes (local dev) ────────────────────────
+postgres-data/
+
+# ── IDE ───────────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.user
+*.swp
+
+# ── OS ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
