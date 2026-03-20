@@ -6,19 +6,13 @@
   gap: 24px;
 }
 
-.search-card {
-  padding: 8px;
-}
-
 .search-form {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding-top: 16px;
-}
+  padding-top: 8px;
 
-.ticker-field {
-  flex: 1;
+  .p-inputgroup { flex: 1; }
 }
 
 .error-msg {
@@ -27,6 +21,7 @@
   gap: 6px;
   color: #f44336;
   margin-top: 12px;
+  font-size: 0.9rem;
 }
 
 .popular-section {
@@ -41,6 +36,13 @@
   font-size: 0.85rem;
 }
 
-mat-chip {
-  cursor: pointer;
+.popular-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.popular-chip {
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 16px !important;
 }

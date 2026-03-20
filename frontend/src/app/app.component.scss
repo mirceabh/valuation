@@ -1,4 +1,4 @@
-.logo {
+.app-logo {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -6,15 +6,13 @@
   color: inherit;
   font-size: 1.1rem;
   font-weight: 500;
+
+  .pi { font-size: 1.3rem; color: var(--primary-color); }
 }
 
-.spacer {
-  flex: 1;
-}
-
-.active-link {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+.nav-active {
+  background: rgba(255, 255, 255, 0.10) !important;
+  border-radius: 6px;
 }
 
 .app-content {

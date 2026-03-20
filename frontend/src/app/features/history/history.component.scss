@@ -16,15 +16,8 @@
   color: #f44336;
 }
 
-.history-table {
-  width: 100%;
-}
-
 .clickable-row {
   cursor: pointer;
-  &:hover {
-    background: rgba(255, 255, 255, 0.04);
-  }
 }
 
 .empty-state {
@@ -35,13 +28,5 @@
   padding: 40px;
   color: #9e9e9e;
 
-  mat-icon {
-    font-size: 48px;
-    height: 48px;
-    width: 48px;
-  }
-
-  a {
-    color: #42a5f5;
-  }
+  a { color: var(--primary-color); }
 }

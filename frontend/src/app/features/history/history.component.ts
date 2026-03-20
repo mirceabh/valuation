@@ -1,14 +1,13 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
-import { MatTableModule } from '@angular/material/table';
-import { MatSortModule } from '@angular/material/sort';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { Router, RouterLink } from '@angular/router';
+import { CardModule } from 'primeng/card';
+import { TableModule } from 'primeng/table';
+import { ButtonModule } from 'primeng/button';
+import { RippleModule } from 'primeng/ripple';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TooltipModule } from 'primeng/tooltip';
+import { TagModule } from 'primeng/tag';
 import { ValuationService } from '../../core/services/valuation.service';
 import { ValuationListItem } from '../../core/models/valuation.model';
 
@@ -19,22 +18,20 @@ import { ValuationListItem } from '../../core/models/valuation.model';
   standalone: true,
   imports: [
     CommonModule,
-    MatCardModule,
-    MatTableModule,
-    MatSortModule,
-    MatProgressSpinnerModule,
-    MatButtonModule,
-    MatIconModule,
-    MatChipsModule,
-    MatTooltipModule,
+    RouterLink,
+    CardModule,
+    TableModule,
+    ButtonModule,
+    RippleModule,
+    ProgressSpinnerModule,
+    TooltipModule,
+    TagModule,
   ],
 })
 export class HistoryComponent implements OnInit {
   rows: ValuationListItem[] = [];
   loading = true;
   error: string | null = null;
-
-  displayedColumns = ['ticker', 'company_name', 'sector', 'current_price', 'composite_base', 'verdict', 'calculated_at', 'actions'];
 
   constructor(private valuationService: ValuationService, private router: Router) {}
 
@@ -49,11 +46,11 @@ export class HistoryComponent implements OnInit {
     this.router.navigate(['/valuation', ticker]);
   }
 
-  verdictClass(verdict: string): string {
+  verdictSeverity(verdict: string): 'success' | 'danger' | 'warning' {
     switch (verdict) {
-      case 'UNDERVALUED': return 'verdict-undervalued';
-      case 'OVERVALUED':  return 'verdict-overvalued';
-      default:            return 'verdict-fairly';
+      case 'UNDERVALUED': return 'success';
+      case 'OVERVALUED':  return 'danger';
+      default:            return 'warning';
     }
   }
 }

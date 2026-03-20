@@ -1,11 +1,11 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { ButtonModule } from 'primeng/button';
+import { RippleModule } from 'primeng/ripple';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { DividerModule } from 'primeng/divider';
+import { TooltipModule } from 'primeng/tooltip';
 import { CompositeScoreComponent } from '../../shared/composite-score/composite-score.component';
 import { MethodCardComponent } from './method-card/method-card.component';
 import { ValuationService } from '../../core/services/valuation.service';
@@ -18,11 +18,11 @@ import { ValuationResponse, METHOD_LABELS } from '../../core/models/valuation.mo
   standalone: true,
   imports: [
     CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-    MatDividerModule,
-    MatTooltipModule,
+    ButtonModule,
+    RippleModule,
+    ProgressSpinnerModule,
+    DividerModule,
+    TooltipModule,
     CompositeScoreComponent,
     MethodCardComponent,
   ],
@@ -83,6 +83,14 @@ export class ValuationComponent implements OnInit {
       case 'UNDERVALUED':  return 'verdict-undervalued';
       case 'OVERVALUED':   return 'verdict-overvalued';
       default:             return 'verdict-fairly';
+    }
+  }
+
+  verdictIcon(): string {
+    switch (this.result?.verdict) {
+      case 'UNDERVALUED':  return 'pi pi-arrow-up';
+      case 'OVERVALUED':   return 'pi pi-arrow-down';
+      default:             return 'pi pi-minus';
     }
   }
 

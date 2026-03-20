@@ -1,79 +1,56 @@
 <h1 class="page-title">Valuation History</h1>
 
 <div *ngIf="loading" class="loading-center">
-  <mat-spinner diameter="40"></mat-spinner>
+  <p-progressSpinner [style]="{'width':'40px','height':'40px'}" strokeWidth="4"></p-progressSpinner>
 </div>
 
 <div *ngIf="error" class="error-msg">
-  <mat-icon>error_outline</mat-icon> {{ error }}
+  <i class="pi pi-exclamation-circle"></i> {{ error }}
 </div>
 
-<mat-card *ngIf="!loading && !error">
-  <mat-card-content>
-    <div *ngIf="rows.length === 0" class="empty-state">
-      <mat-icon>inbox</mat-icon>
-      <p>No valuations yet. <a routerLink="/">Evaluate a company</a> to get started.</p>
-    </div>
+<p-card *ngIf="!loading && !error">
 
-    <table mat-table [dataSource]="rows" *ngIf="rows.length > 0" class="history-table">
+  <div *ngIf="rows.length === 0" class="empty-state">
+    <i class="pi pi-inbox" style="font-size:3rem"></i>
+    <p>No valuations yet. <a routerLink="/">Evaluate a company</a> to get started.</p>
+  </div>
 
-      <ng-container matColumnDef="ticker">
-        <th mat-header-cell *matHeaderCellDef>Ticker</th>
-        <td mat-cell *matCellDef="let row">
-          <strong>{{ row.ticker }}</strong>
-        </td>
-      </ng-container>
+  <p-table *ngIf="rows.length > 0"
+           [value]="rows"
+           styleClass="p-datatable-sm"
+           [tableStyle]="{'min-width':'50rem'}">
 
-      <ng-container matColumnDef="company_name">
-        <th mat-header-cell *matHeaderCellDef>Company</th>
-        <td mat-cell *matCellDef="let row">{{ row.company_name }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="sector">
-        <th mat-header-cell *matHeaderCellDef>Sector</th>
-        <td mat-cell *matCellDef="let row">{{ row.sector ?? '—' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="current_price">
-        <th mat-header-cell *matHeaderCellDef>Price</th>
-        <td mat-cell *matCellDef="let row">
-          {{ row.current_price | currency:'USD':'symbol':'1.2-2' }}
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="composite_base">
-        <th mat-header-cell *matHeaderCellDef>Fair Value (base)</th>
-        <td mat-cell *matCellDef="let row">
-          {{ row.composite_base | currency:'USD':'symbol':'1.2-2' }}
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="verdict">
-        <th mat-header-cell *matHeaderCellDef>Verdict</th>
-        <td mat-cell *matCellDef="let row">
-          <span [ngClass]="verdictClass(row.verdict)">{{ row.verdict }}</span>
-        </td>
-      </ng-container>
-
-      <ng-container matColumnDef="calculated_at">
-        <th mat-header-cell *matHeaderCellDef>Date</th>
-        <td mat-cell *matCellDef="let row">{{ row.calculated_at | date:'short' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef></th>
-        <td mat-cell *matCellDef="let row">
-          <button mat-icon-button (click)="open(row.ticker)" matTooltip="View details">
-            <mat-icon>open_in_new</mat-icon>
-          </button>
-        </td>
-      </ng-container>
-
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-          class="clickable-row"
-          (click)="open(row.ticker)">
+    <ng-template pTemplate="header">
+      <tr>
+        <th pSortableColumn="ticker">Ticker <p-sortIcon field="ticker"></p-sortIcon></th>
+        <th pSortableColumn="company_name">Company <p-sortIcon field="company_name"></p-sortIcon></th>
+        <th>Sector</th>
+        <th pSortableColumn="current_price">Price <p-sortIcon field="current_price"></p-sortIcon></th>
+        <th pSortableColumn="composite_base">Fair Value <p-sortIcon field="composite_base"></p-sortIcon></th>
+        <th pSortableColumn="verdict">Verdict <p-sortIcon field="verdict"></p-sortIcon></th>
+        <th pSortableColumn="calculated_at">Date <p-sortIcon field="calculated_at"></p-sortIcon></th>
+        <th></th>
       </tr>
-    </table>
-  </mat-card-content>
-</mat-card>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-row>
+      <tr class="clickable-row" (click)="open(row.ticker)">
+        <td><strong>{{ row.ticker }}</strong></td>
+        <td>{{ row.company_name }}</td>
+        <td>{{ row.sector ?? '—' }}</td>
+        <td>{{ row.current_price | currency:'USD':'symbol':'1.2-2' }}</td>
+        <td>{{ row.composite_base | currency:'USD':'symbol':'1.2-2' }}</td>
+        <td>
+          <p-tag [value]="row.verdict" [severity]="verdictSeverity(row.verdict)"></p-tag>
+        </td>
+        <td>{{ row.calculated_at | date:'short' }}</td>
+        <td>
+          <button pButton pRipple icon="pi pi-external-link" [rounded]="true" [text]="true"
+                  (click)="open(row.ticker); $event.stopPropagation()"
+                  pTooltip="View details" tooltipPosition="left"></button>
+        </td>
+      </tr>
+    </ng-template>
+
+  </p-table>
+</p-card>

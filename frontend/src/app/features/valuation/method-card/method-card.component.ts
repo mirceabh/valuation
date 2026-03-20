@@ -1,8 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { MatCardModule } from '@angular/material/card';
-import { MatIconModule } from '@angular/material/icon';
-import { MatDividerModule } from '@angular/material/divider';
+import { CardModule } from 'primeng/card';
+import { DividerModule } from 'primeng/divider';
 import { MetricTableComponent } from '../../../shared/metric-table/metric-table.component';
 import { MethodResult } from '../../../core/models/valuation.model';
 
@@ -11,7 +10,7 @@ import { MethodResult } from '../../../core/models/valuation.model';
   templateUrl: './method-card.component.html',
   styleUrls: ['./method-card.component.scss'],
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatIconModule, MatDividerModule, MetricTableComponent],
+  imports: [CommonModule, CardModule, DividerModule, MetricTableComponent],
 })
 export class MethodCardComponent {
   @Input() label = '';
@@ -28,5 +27,9 @@ export class MethodCardComponent {
     const u = this.result?.upside;
     if (u == null) return '';
     return u >= 0 ? '+' : '';
+  }
+
+  get upsideIcon(): string {
+    return (this.result?.upside ?? 0) >= 0 ? 'pi pi-arrow-up' : 'pi pi-arrow-down';
   }
 }

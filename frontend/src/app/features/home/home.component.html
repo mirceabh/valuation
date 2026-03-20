@@ -1,43 +1,39 @@
 <div class="home-wrapper">
-  <mat-card class="search-card">
-    <mat-card-header>
-      <mat-card-title>Intrinsic Value Calculator</mat-card-title>
-      <mat-card-subtitle>Enter a US stock ticker to run a multi-method valuation</mat-card-subtitle>
-    </mat-card-header>
+  <p-card header="Intrinsic Value Calculator"
+          subheader="Enter a US stock ticker to run a multi-method valuation">
 
-    <mat-card-content>
-      <form (ngSubmit)="evaluate()" class="search-form">
-        <mat-form-field appearance="outline" class="ticker-field">
-          <mat-label>Ticker symbol</mat-label>
-          <input matInput [formControl]="tickerControl"
-                 placeholder="e.g. AAPL"
-                 autocomplete="off"
-                 (keyup.enter)="evaluate()">
-          <mat-icon matSuffix>search</mat-icon>
-          <mat-error *ngIf="tickerControl.invalid">Enter a valid ticker (1–10 letters)</mat-error>
-        </mat-form-field>
+    <form (ngSubmit)="evaluate()" class="search-form">
+      <span class="p-inputgroup">
+        <input pInputText [formControl]="tickerControl"
+               placeholder="e.g. AAPL"
+               autocomplete="off"
+               (keyup.enter)="evaluate()" />
+        <span class="p-inputgroup-addon"><i class="pi pi-search"></i></span>
+      </span>
 
-        <button mat-raised-button color="primary" type="submit"
-                [disabled]="tickerControl.invalid || loading">
-          <mat-spinner *ngIf="loading" diameter="20"></mat-spinner>
-          <span *ngIf="!loading">Evaluate</span>
-        </button>
-      </form>
+      <button pButton pRipple type="submit" label="Evaluate"
+              [loading]="loading"
+              [disabled]="tickerControl.invalid"></button>
+    </form>
 
-      <div *ngIf="error" class="error-msg">
-        <mat-icon>error_outline</mat-icon> {{ error }}
-      </div>
-    </mat-card-content>
-  </mat-card>
+    <small class="p-error" *ngIf="tickerControl.invalid && tickerControl.touched">
+      Enter a valid ticker (1–10 letters)
+    </small>
+
+    <div *ngIf="error" class="error-msg">
+      <i class="pi pi-exclamation-circle"></i> {{ error }}
+    </div>
+
+  </p-card>
 
   <div class="popular-section">
     <p class="popular-label">Popular tickers</p>
-    <mat-chip-set>
-      <mat-chip *ngFor="let t of popular"
-                (click)="selectPopular(t)"
-                [disabled]="loading">
-        {{ t }}
-      </mat-chip>
-    </mat-chip-set>
+    <div class="popular-chips">
+      <button *ngFor="let t of popular"
+              pButton pRipple [text]="true" [label]="t"
+              (click)="selectPopular(t)"
+              [disabled]="loading"
+              class="p-button-sm popular-chip"></button>
+    </div>
   </div>
 </div>

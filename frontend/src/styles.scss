@@ -1,33 +1,61 @@
-@use '@angular/material' as mat;
-
-@include mat.core();
-
-// ── Dark financial theme ────────────────────────────────────────────────────
-$primary: mat.define-palette(mat.$blue-palette, 400);
-$accent:  mat.define-palette(mat.$amber-palette, A200);
-$warn:    mat.define-palette(mat.$red-palette);
-
-$dark-theme: mat.define-dark-theme((
-  color: (
-    primary: $primary,
-    accent:  $accent,
-    warn:    $warn,
-  ),
-  typography: mat.define-typography-config(
-    $font-family: 'Roboto, sans-serif',
-  ),
-  density: 0,
-));
-
-@include mat.all-component-themes($dark-theme);
-
 // ── Global resets ───────────────────────────────────────────────────────────
 html, body {
   height: 100%;
   margin: 0;
   background-color: #121212;
   color: #e0e0e0;
-  font-family: Roboto, sans-serif;
+  font-family: var(--font-family);
+}
+
+// ── PrimeNG surface overrides (dark financial theme) ────────────────────────
+:root {
+  --surface-ground:   #121212;
+  --surface-section:  #1a1a1a;
+  --surface-card:     #1e1e1e;
+  --surface-overlay:  #2a2a2a;
+  --surface-border:   rgba(255, 255, 255, 0.10);
+  --surface-hover:    rgba(255, 255, 255, 0.04);
+  --text-color:       #e0e0e0;
+  --text-color-secondary: #9e9e9e;
+}
+
+// ── Toolbar / navbar ────────────────────────────────────────────────────────
+.p-toolbar {
+  background: #1a1a1a;
+  border: none;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  border-radius: 0;
+  padding: 0.5rem 1.5rem;
+}
+
+// ── Cards ───────────────────────────────────────────────────────────────────
+.p-card {
+  background: #1e1e1e;
+  color: #e0e0e0;
+}
+
+// ── Table ───────────────────────────────────────────────────────────────────
+.p-datatable .p-datatable-thead > tr > th {
+  background: #1a1a1a;
+  color: #9e9e9e;
+  border-color: rgba(255,255,255,0.08);
+}
+.p-datatable .p-datatable-tbody > tr {
+  background: #1e1e1e;
+  color: #e0e0e0;
+  &:hover { background: rgba(255,255,255,0.04) !important; }
+}
+.p-datatable .p-datatable-tbody > tr > td {
+  border-color: rgba(255,255,255,0.06);
+}
+
+// ── Input ───────────────────────────────────────────────────────────────────
+.p-inputtext {
+  background: #2a2a2a;
+  border-color: rgba(255,255,255,0.15);
+  color: #e0e0e0;
+  &:focus { border-color: var(--primary-color); box-shadow: none; }
+  &::placeholder { color: #757575; }
 }
 
 // ── Verdict colors ──────────────────────────────────────────────────────────
@@ -38,8 +66,3 @@ html, body {
 // ── Upside / downside ───────────────────────────────────────────────────────
 .upside-positive { color: #4caf50; }
 .upside-negative { color: #f44336; }
-
-// ── Cards ───────────────────────────────────────────────────────────────────
-.mat-mdc-card {
-  background-color: #1e1e1e !important;
-}

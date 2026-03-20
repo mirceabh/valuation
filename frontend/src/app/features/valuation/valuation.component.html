@@ -2,15 +2,15 @@
 
   <!-- Loading -->
   <div *ngIf="loading" class="loading-center">
-    <mat-spinner diameter="48"></mat-spinner>
+    <p-progressSpinner [style]="{'width':'48px','height':'48px'}" strokeWidth="4"></p-progressSpinner>
     <p>Fetching data for <strong>{{ ticker }}</strong>…</p>
   </div>
 
   <!-- Error -->
   <div *ngIf="error && !loading" class="error-block">
-    <mat-icon>error_outline</mat-icon>
+    <i class="pi pi-exclamation-circle" style="font-size:3rem"></i>
     <p>{{ error }}</p>
-    <button mat-raised-button (click)="back()">← Back</button>
+    <button pButton pRipple label="← Back" (click)="back()"></button>
   </div>
 
   <!-- Results -->
@@ -19,18 +19,16 @@
     <!-- Header -->
     <div class="result-header">
       <div class="title-row">
-        <button mat-icon-button (click)="back()" matTooltip="Back to search">
-          <mat-icon>arrow_back</mat-icon>
-        </button>
+        <button pButton pRipple icon="pi pi-arrow-left" [rounded]="true" [text]="true"
+                (click)="back()" pTooltip="Back to search" tooltipPosition="bottom"></button>
         <div>
           <h1 class="company-name">{{ result.company_name }}</h1>
           <span class="ticker-badge">{{ result.ticker }}</span>
           <span class="sector-label" *ngIf="result.sector">{{ result.sector }}</span>
         </div>
         <span class="spacer"></span>
-        <button mat-stroked-button (click)="refresh()">
-          <mat-icon>refresh</mat-icon> Recalculate
-        </button>
+        <button pButton pRipple [outlined]="true" icon="pi pi-refresh"
+                label="Recalculate" (click)="refresh()"></button>
       </div>
 
       <div class="price-verdict-row">
@@ -39,18 +37,18 @@
           <span class="price-value">{{ result.current_price | currency:'USD':'symbol':'1.2-2' }}</span>
         </div>
         <div class="verdict-badge" [ngClass]="verdictClass()">
-          <mat-icon>{{ result.verdict === 'UNDERVALUED' ? 'trending_up' : result.verdict === 'OVERVALUED' ? 'trending_down' : 'trending_flat' }}</mat-icon>
+          <i [class]="verdictIcon()"></i>
           {{ result.verdict }}
         </div>
       </div>
     </div>
 
-    <mat-divider></mat-divider>
+    <p-divider></p-divider>
 
     <!-- Composite Score -->
     <app-composite-score [composite]="result.composite" [currentPrice]="result.current_price"></app-composite-score>
 
-    <mat-divider></mat-divider>
+    <p-divider></p-divider>
 
     <!-- Method Cards -->
     <h2 class="section-title">Valuation by Method</h2>
