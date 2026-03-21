@@ -1,26 +1,138 @@
 """
 Fetches all financial data needed by the valuation models.
-Primary source: yfinance (no API key required).
+Primary source: FMP (Financial Modeling Prep) when FMP_API_KEY is set.
+Fallback: yfinance (no API key required).
 """
 
+import os
 import numpy as np
+import requests
 import yfinance as yf
-from typing import Optional
+import requests_cache
 
+_session = requests_cache.CachedSession("yfinance.cache", expire_after=3600)
+_session.headers.update({
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/120.0.0.0 Safari/537.36"
+    )
+})
+
+_FMP_BASE = "https://financialmodelingprep.com/stable"
+
+
+# ── Public entry point ────────────────────────────────────────────────────────
 
 def get_financial_data(ticker: str) -> dict:
     """
     Returns a unified dict with all financial metrics for the given ticker.
-    Raises ValueError if the ticker is not found.
+    Raises ValueError if the ticker is not found or data is unavailable.
     """
-    t = yf.Ticker(ticker.upper())
+    fmp_key = os.getenv("FMP_API_KEY", "").strip()
+    if fmp_key:
+        return _get_fmp_data(ticker.upper(), fmp_key)
+    return _get_yfinance_data(ticker.upper())
+
+
+# ── FMP source ────────────────────────────────────────────────────────────────
+
+def _fmp_get(endpoint: str, api_key: str, **params) -> list | dict:
+    qs = "&".join(f"{k}={v}" for k, v in params.items())
+    url = f"{_FMP_BASE}/{endpoint}?apikey={api_key}&{qs}" if qs else f"{_FMP_BASE}/{endpoint}?apikey={api_key}"
+    resp = requests.get(url, timeout=15)
+    resp.raise_for_status()
+    return resp.json()
+
+
+def _get_fmp_data(ticker: str, api_key: str) -> dict:
+    profile_list  = _fmp_get("profile",                   api_key, symbol=ticker)
+    if not profile_list or isinstance(profile_list, dict):
+        raise ValueError(f"Ticker '{ticker}' not found in FMP.")
+    p = profile_list[0]
+    if not p.get("price"):
+        raise ValueError(f"Ticker '{ticker}' not found or market data unavailable.")
+
+    income_list   = _fmp_get("income-statement",          api_key, symbol=ticker, limit=1)
+    balance_list  = _fmp_get("balance-sheet-statement",   api_key, symbol=ticker, limit=1)
+    cashflow_list = _fmp_get("cash-flow-statement",       api_key, symbol=ticker, limit=5)
+    metrics_list  = _fmp_get("key-metrics-ttm",           api_key, symbol=ticker)
+
+    i = income_list[0]  if income_list  and isinstance(income_list,  list) else {}
+    b = balance_list[0] if balance_list and isinstance(balance_list, list) else {}
+    cf0 = cashflow_list[0] if cashflow_list and isinstance(cashflow_list, list) else {}
+    m = metrics_list[0] if metrics_list and isinstance(metrics_list, list) else {}
+
+    # FCF history (newest first, up to 5 years)
+    fcf_history = []
+    for cf in (cashflow_list if isinstance(cashflow_list, list) else []):
+        fcf = cf.get("freeCashFlow") or (
+            (cf.get("operatingCashFlow") or 0) - abs(cf.get("capitalExpenditure") or 0)
+        )
+        if fcf is not None:
+            fcf_history.append(float(fcf))
+
+    total_debt         = _f(b.get("totalDebt") or b.get("longTermDebt"))
+    total_cash         = _f(b.get("cashAndCashEquivalents") or b.get("cashAndShortTermInvestments"))
+    total_assets       = _f(b.get("totalAssets"))
+    stockholders_equity = _f(b.get("totalStockholdersEquity"))
+    total_liabilities  = total_assets - stockholders_equity
+
+    shares   = _f(p.get("sharesOutstanding")) or 1
+    revenue  = _f(i.get("revenue") or p.get("revenue"))
+    eps_ttm  = _f(p.get("eps") or i.get("epsdiluted"))
+    eps_growth = _f(m.get("epsGrowthTTM")) or _f(p.get("earningsGrowth")) or 0.05
+
+    return {
+        # Identity
+        "ticker":   ticker,
+        "name":     p.get("companyName") or ticker,
+        "sector":   p.get("sector") or "Unknown",
+        "industry": p.get("industry") or "Unknown",
+        # Price & market
+        "current_price":      _f(p.get("price")),
+        "market_cap":         _f(p.get("mktCap")),
+        "shares_outstanding": shares,
+        "enterprise_value":   _f(m.get("enterpriseValueTTM") or p.get("enterpriseValue")),
+        # Earnings
+        "eps_ttm":        eps_ttm,
+        "eps_forward":    _f(p.get("forwardEps")) or eps_ttm,
+        "eps_growth_rate": abs(eps_growth) if eps_growth else 0.05,
+        "net_income":     _f(i.get("netIncome")),
+        # Revenue
+        "revenue":            revenue,
+        "revenue_per_share":  _f(m.get("revenuePerShareTTM")) or (revenue / shares if shares else 0),
+        # Profitability
+        "ebitda":          _f(i.get("ebitda") or p.get("ebitda")),
+        "free_cash_flow":  _f(cf0.get("freeCashFlow")),
+        "fcf_history":     fcf_history,
+        # Balance sheet
+        "book_value_per_share": _f(m.get("bookValuePerShareTTM") or b.get("bookValuePerShare")),
+        "total_assets":         total_assets,
+        "total_liabilities":    total_liabilities,
+        "stockholders_equity":  stockholders_equity,
+        "total_debt":           total_debt,
+        "total_cash":           total_cash,
+        "net_debt":             total_debt - total_cash,
+        # Risk
+        "beta": _f(p.get("beta")) or 1.0,
+        # Dividends
+        "dividend_rate":  _f(p.get("lastDiv")),
+        "dividend_yield": _f(p.get("dividendYield") or m.get("dividendYieldPercentageTTM")),
+        "payout_ratio":   _f(m.get("payoutRatioTTM")),
+    }
+
+
+# ── yfinance fallback ─────────────────────────────────────────────────────────
+
+def _get_yfinance_data(ticker: str) -> dict:
+    t = yf.Ticker(ticker, session=_session)
     info = t.info
 
     price = info.get("currentPrice") or info.get("regularMarketPrice")
     if not price:
         raise ValueError(f"Ticker '{ticker}' not found or market data unavailable.")
 
-    # ── Financial statements ──────────────────────────────────────────────────
     try:
         cashflow = t.cashflow
         fcf_history = _extract_fcf_history(cashflow)
@@ -29,77 +141,75 @@ def get_financial_data(ticker: str) -> dict:
 
     try:
         balance = t.balance_sheet
-        total_assets = _stmt_value(balance, "Total Assets")
+        total_assets        = _stmt_value(balance, "Total Assets")
         stockholders_equity = _stmt_value(balance, "Stockholders Equity")
-        total_liabilities = total_assets - stockholders_equity if total_assets else 0
+        total_liabilities   = total_assets - stockholders_equity
     except Exception:
-        total_assets = info.get("totalAssets", 0) or 0
-        stockholders_equity = 0
-        total_liabilities = 0
+        total_assets = _f(info.get("totalAssets"))
+        stockholders_equity = 0.0
+        total_liabilities   = 0.0
 
     try:
         financials = t.financials
         net_income = _stmt_value(financials, "Net Income")
     except Exception:
-        net_income = 0
+        net_income = 0.0
 
-    # ── Scalar fields from info ───────────────────────────────────────────────
-    total_debt = info.get("totalDebt", 0) or 0
-    total_cash = info.get("totalCash", 0) or 0
-    shares = info.get("sharesOutstanding", 0) or 0
-    revenue = info.get("totalRevenue", 0) or 0
-    ebitda = info.get("ebitda", 0) or 0
-    eps_growth = info.get("earningsGrowth") or info.get("revenueGrowth") or 0.05
-    bvps = info.get("bookValue", 0) or 0
-    revenue_per_share = (
-        info.get("revenuePerShare")
-        or (revenue / shares if shares else 0)
-    )
+    total_debt  = _f(info.get("totalDebt"))
+    total_cash  = _f(info.get("totalCash"))
+    shares      = _f(info.get("sharesOutstanding")) or 1
+    revenue     = _f(info.get("totalRevenue"))
+    ebitda      = _f(info.get("ebitda"))
+    eps_growth  = _f(info.get("earningsGrowth") or info.get("revenueGrowth")) or 0.05
+    bvps        = _f(info.get("bookValue"))
+    revenue_per_share = _f(info.get("revenuePerShare")) or (revenue / shares if shares else 0)
 
     return {
-        # Identity
-        "ticker": ticker.upper(),
-        "name": info.get("longName") or info.get("shortName", ticker),
-        "sector": info.get("sector", "Unknown"),
+        "ticker":   ticker,
+        "name":     info.get("longName") or info.get("shortName", ticker),
+        "sector":   info.get("sector", "Unknown"),
         "industry": info.get("industry", "Unknown"),
-        # Price & market
-        "current_price": float(price),
-        "market_cap": info.get("marketCap", 0) or 0,
+        "current_price":      float(price),
+        "market_cap":         _f(info.get("marketCap")),
         "shares_outstanding": shares,
-        "enterprise_value": info.get("enterpriseValue", 0) or 0,
-        # Earnings
-        "eps_ttm": info.get("trailingEps", 0) or 0,
-        "eps_forward": info.get("forwardEps", 0) or 0,
-        "eps_growth_rate": float(eps_growth),
-        "net_income": net_income,
-        # Revenue
-        "revenue": revenue,
-        "revenue_per_share": revenue_per_share,
-        # Profitability
-        "ebitda": ebitda,
-        "free_cash_flow": info.get("freeCashflow", 0) or 0,
-        "fcf_history": fcf_history,  # newest first, up to 5 years
-        # Balance sheet
+        "enterprise_value":   _f(info.get("enterpriseValue")),
+        "eps_ttm":        _f(info.get("trailingEps")),
+        "eps_forward":    _f(info.get("forwardEps")),
+        "eps_growth_rate": abs(eps_growth),
+        "net_income":     net_income,
+        "revenue":            revenue,
+        "revenue_per_share":  revenue_per_share,
+        "ebitda":          ebitda,
+        "free_cash_flow":  _f(info.get("freeCashflow")),
+        "fcf_history":     fcf_history,
         "book_value_per_share": bvps,
-        "total_assets": total_assets,
-        "total_liabilities": total_liabilities,
-        "stockholders_equity": stockholders_equity,
-        "total_debt": total_debt,
-        "total_cash": total_cash,
-        "net_debt": total_debt - total_cash,
-        # Risk
-        "beta": info.get("beta", 1.0) or 1.0,
-        # Dividends
-        "dividend_rate": info.get("dividendRate", 0) or 0,
-        "dividend_yield": info.get("dividendYield", 0) or 0,
-        "payout_ratio": info.get("payoutRatio", 0) or 0,
+        "total_assets":         total_assets,
+        "total_liabilities":    total_liabilities,
+        "stockholders_equity":  stockholders_equity,
+        "total_debt":           total_debt,
+        "total_cash":           total_cash,
+        "net_debt":             total_debt - total_cash,
+        "beta":           _f(info.get("beta")) or 1.0,
+        "dividend_rate":  _f(info.get("dividendRate")),
+        "dividend_yield": _f(info.get("dividendYield")),
+        "payout_ratio":   _f(info.get("payoutRatio")),
     }
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+def _f(value, default: float = 0.0) -> float:
+    """Safe float conversion, returns default on None/NaN."""
+    if value is None:
+        return default
+    try:
+        v = float(value)
+        return default if (v != v) else v  # NaN check
+    except (TypeError, ValueError):
+        return default
+
+
 def _stmt_value(df, row_keyword: str, default: float = 0.0) -> float:
-    """Return the most recent (first column) value matching row_keyword."""
     if df is None or df.empty:
         return default
     try:
@@ -113,10 +223,6 @@ def _stmt_value(df, row_keyword: str, default: float = 0.0) -> float:
 
 
 def _extract_fcf_history(cashflow) -> list[float]:
-    """
-    Free Cash Flow = Operating Cash Flow - Capital Expenditures.
-    Returns list sorted newest-first, up to 5 years.
-    """
     if cashflow is None or cashflow.empty:
         return []
     try:
@@ -125,23 +231,18 @@ def _extract_fcf_history(cashflow) -> list[float]:
             None,
         )
         capex_row = next(
-            (
-                i for i in cashflow.index
-                if any(k in i.lower() for k in ["capital expenditure", "purchase of property", "capex"])
-            ),
+            (i for i in cashflow.index
+             if any(k in i.lower() for k in ["capital expenditure", "purchase of property", "capex"])),
             None,
         )
         if ocf_row is None:
             return []
-
-        ocf = cashflow.loc[ocf_row].values
+        ocf   = cashflow.loc[ocf_row].values
         capex = cashflow.loc[capex_row].values if capex_row else np.zeros(len(ocf))
-
-        fcf = [
+        return [
             float(o) - abs(float(c))
             for o, c in zip(ocf, capex)
             if not (np.isnan(o) or np.isnan(c))
-        ]
-        return fcf[:5]
+        ][:5]
     except Exception:
         return []
