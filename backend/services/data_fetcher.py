@@ -37,10 +37,12 @@ def get_financial_data(ticker: str) -> dict:
 
 # ── FMP source ────────────────────────────────────────────────────────────────
 
-def _fmp_get(endpoint: str, api_key: str, **params) -> list | dict:
+def _fmp_get(endpoint: str, api_key: str, required: bool = True, **params) -> list | dict:
     qs = "&".join(f"{k}={v}" for k, v in params.items())
     url = f"{_FMP_BASE}/{endpoint}?apikey={api_key}&{qs}" if qs else f"{_FMP_BASE}/{endpoint}?apikey={api_key}"
     resp = requests.get(url, timeout=15)
+    if not required and resp.status_code in (402, 403):
+        return []
     resp.raise_for_status()
     return resp.json()
 
@@ -53,17 +55,44 @@ def _get_fmp_data(ticker: str, api_key: str) -> dict:
     if not p.get("price"):
         raise ValueError(f"Ticker '{ticker}' not found or market data unavailable.")
 
-    income_list   = _fmp_get("income-statement",          api_key, symbol=ticker, limit=1)
-    balance_list  = _fmp_get("balance-sheet-statement",   api_key, symbol=ticker, limit=1)
-    cashflow_list = _fmp_get("cash-flow-statement",       api_key, symbol=ticker, limit=5)
-    metrics_list  = _fmp_get("key-metrics-ttm",           api_key, symbol=ticker)
+    # Financial statements — may be paywalled on free tier; all are optional
+    income_list   = _fmp_get("income-statement",        api_key, required=False, symbol=ticker, limit=3)
+    balance_list  = _fmp_get("balance-sheet-statement", api_key, required=False, symbol=ticker, limit=1)
+    cashflow_list = _fmp_get("cash-flow-statement",     api_key, required=False, symbol=ticker, limit=5)
+    metrics_list  = _fmp_get("key-metrics-ttm",         api_key, symbol=ticker)
 
-    i = income_list[0]  if income_list  and isinstance(income_list,  list) else {}
-    b = balance_list[0] if balance_list and isinstance(balance_list, list) else {}
+    i   = income_list[0]  if income_list  and isinstance(income_list,  list) else {}
+    b   = balance_list[0] if balance_list and isinstance(balance_list, list) else {}
     cf0 = cashflow_list[0] if cashflow_list and isinstance(cashflow_list, list) else {}
-    m = metrics_list[0] if metrics_list and isinstance(metrics_list, list) else {}
+    m   = metrics_list[0] if metrics_list and isinstance(metrics_list, list) else {}
 
-    # FCF history (newest first, up to 5 years)
+    # Shares — profile has no sharesOutstanding on stable; derive from mktCap/price
+    shares_raw = _f(p.get("sharesOutstanding") or p.get("outstandingShares"))
+    if not shares_raw:
+        price_val = _f(p.get("price"))
+        mkt_cap   = _f(p.get("mktCap") or p.get("marketCap"))
+        shares_raw = mkt_cap / price_val if price_val > 0 else 0
+    shares = shares_raw or 1
+
+    # EPS — prefer income statement, fall back to profile
+    eps_ttm = _f(i.get("eps") or i.get("epsDiluted") or p.get("eps"))
+
+    # EPS growth — CAGR from multi-year income statements when available
+    eps_growth = 0.05
+    if isinstance(income_list, list) and len(income_list) >= 2:
+        eps_vals = [_f(x.get("eps") or x.get("epsDiluted")) for x in income_list]
+        eps_vals = [e for e in eps_vals if e > 0]
+        if len(eps_vals) >= 2:
+            n = len(eps_vals) - 1
+            eps_growth = max(-0.5, min(0.5, (eps_vals[0] / eps_vals[-1]) ** (1 / n) - 1))
+
+    # Revenue — income statement → key-metrics per-share × shares
+    revenue = _f(i.get("revenue"))
+    if not revenue:
+        rps = _f(m.get("revenuePerShareTTM"))
+        revenue = rps * shares if rps else 0
+
+    # FCF history
     fcf_history = []
     for cf in (cashflow_list if isinstance(cashflow_list, list) else []):
         fcf = cf.get("freeCashFlow") or (
@@ -71,17 +100,28 @@ def _get_fmp_data(ticker: str, api_key: str) -> dict:
         )
         if fcf is not None:
             fcf_history.append(float(fcf))
+    # Fall back to FCF per share from key-metrics when cash flow statement unavailable
+    if not fcf_history:
+        fcf_ps = _f(m.get("freeCashFlowPerShareTTM"))
+        if fcf_ps:
+            fcf_history = [fcf_ps * shares]
 
-    total_debt         = _f(b.get("totalDebt") or b.get("longTermDebt"))
-    total_cash         = _f(b.get("cashAndCashEquivalents") or b.get("cashAndShortTermInvestments"))
-    total_assets       = _f(b.get("totalAssets"))
+    # Balance sheet fields
+    total_debt          = _f(b.get("totalDebt") or b.get("longTermDebt"))
+    total_cash          = _f(b.get("cashAndCashEquivalents") or b.get("cashAndShortTermInvestments"))
+    total_assets        = _f(b.get("totalAssets"))
     stockholders_equity = _f(b.get("totalStockholdersEquity"))
-    total_liabilities  = total_assets - stockholders_equity
+    total_liabilities   = total_assets - stockholders_equity
+    net_debt            = _f(b.get("netDebt")) if b.get("netDebt") is not None else (total_debt - total_cash)
 
-    shares   = _f(p.get("sharesOutstanding")) or 1
-    revenue  = _f(i.get("revenue") or p.get("revenue"))
-    eps_ttm  = _f(p.get("eps") or i.get("epsdiluted"))
-    eps_growth = _f(m.get("epsGrowthTTM")) or _f(p.get("earningsGrowth")) or 0.05
+    # Book value per share — balance sheet → key-metrics fallback
+    bvps = (stockholders_equity / shares) if stockholders_equity else _f(m.get("bookValuePerShareTTM"))
+
+    # Dividend fields — profile has lastDividend on stable API
+    dividend_rate  = _f(p.get("lastDividend") or p.get("lastDiv"))
+    price_val      = _f(p.get("price"))
+    dividend_yield = dividend_rate / price_val if price_val > 0 else 0
+    payout_ratio   = dividend_rate / eps_ttm if eps_ttm > 0 else 0
 
     return {
         # Identity
@@ -91,35 +131,35 @@ def _get_fmp_data(ticker: str, api_key: str) -> dict:
         "industry": p.get("industry") or "Unknown",
         # Price & market
         "current_price":      _f(p.get("price")),
-        "market_cap":         _f(p.get("mktCap")),
+        "market_cap":         _f(p.get("mktCap") or p.get("marketCap")),
         "shares_outstanding": shares,
         "enterprise_value":   _f(m.get("enterpriseValueTTM") or p.get("enterpriseValue")),
         # Earnings
         "eps_ttm":        eps_ttm,
         "eps_forward":    _f(p.get("forwardEps")) or eps_ttm,
         "eps_growth_rate": abs(eps_growth) if eps_growth else 0.05,
-        "net_income":     _f(i.get("netIncome")),
+        "net_income":     _f(i.get("netIncome")) or (eps_ttm * shares),
         # Revenue
         "revenue":            revenue,
         "revenue_per_share":  _f(m.get("revenuePerShareTTM")) or (revenue / shares if shares else 0),
         # Profitability
-        "ebitda":          _f(i.get("ebitda") or p.get("ebitda")),
-        "free_cash_flow":  _f(cf0.get("freeCashFlow")),
+        "ebitda":          _f(i.get("ebitda") or p.get("ebitda") or m.get("ebitdaTTM")),
+        "free_cash_flow":  _f(cf0.get("freeCashFlow")) or (fcf_history[0] if fcf_history else 0),
         "fcf_history":     fcf_history,
         # Balance sheet
-        "book_value_per_share": _f(m.get("bookValuePerShareTTM") or b.get("bookValuePerShare")),
+        "book_value_per_share": bvps,
         "total_assets":         total_assets,
         "total_liabilities":    total_liabilities,
         "stockholders_equity":  stockholders_equity,
         "total_debt":           total_debt,
         "total_cash":           total_cash,
-        "net_debt":             total_debt - total_cash,
+        "net_debt":             net_debt,
         # Risk
         "beta": _f(p.get("beta")) or 1.0,
         # Dividends
-        "dividend_rate":  _f(p.get("lastDiv")),
-        "dividend_yield": _f(p.get("dividendYield") or m.get("dividendYieldPercentageTTM")),
-        "payout_ratio":   _f(m.get("payoutRatioTTM")),
+        "dividend_rate":  dividend_rate,
+        "dividend_yield": dividend_yield,
+        "payout_ratio":   payout_ratio,
     }
 
 

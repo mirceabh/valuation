@@ -2,7 +2,7 @@
   <p-card header="Intrinsic Value Calculator"
           subheader="Enter a US stock ticker to run a multi-method valuation">
 
-    <form (ngSubmit)="evaluate()" class="search-form">
+    <form class="search-form">
       <span class="p-inputgroup">
         <input pInputText [formControl]="tickerControl"
                placeholder="e.g. AAPL"
@@ -11,18 +11,14 @@
         <span class="p-inputgroup-addon"><i class="pi pi-search"></i></span>
       </span>
 
-      <button pButton pRipple type="submit" label="Evaluate"
-              [loading]="loading"
+      <button pButton pRipple type="button" label="Evaluate"
+              (click)="evaluate()"
               [disabled]="tickerControl.invalid"></button>
     </form>
 
     <small class="p-error" *ngIf="tickerControl.invalid && tickerControl.touched">
       Enter a valid ticker (1–10 letters)
     </small>
-
-    <div *ngIf="error" class="error-msg">
-      <i class="pi pi-exclamation-circle"></i> {{ error }}
-    </div>
 
   </p-card>
 
@@ -32,7 +28,6 @@
       <button *ngFor="let t of popular"
               pButton pRipple [text]="true" [label]="t"
               (click)="selectPopular(t)"
-              [disabled]="loading"
               class="p-button-sm popular-chip"></button>
     </div>
   </div>
